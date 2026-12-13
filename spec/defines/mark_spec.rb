@@ -32,7 +32,25 @@ describe 'apt::mark', type: :define do
     end
 
     it {
-      expect(subject).to contain_exec('apt-mark manual mysource')
+      expect(subject).to contain_exec('apt-mark manual mysource').with(
+        onlyif: [['/usr/bin/dpkg', '-l', 'mysource']],
+        unless: ['/usr/bin/apt-mark showmanual mysource | grep mysource -q'],
+      )
+    }
+  end
+
+  context 'with unhold setting' do
+    let :params do
+      {
+        'setting' => 'unhold',
+      }
+    end
+
+    it {
+      expect(subject).to contain_exec('apt-mark unhold mysource').with(
+        onlyif: [['/usr/bin/dpkg', '-l', 'mysource'], '/usr/bin/apt-mark showhold mysource | grep mysource -q'],
+        unless: nil,
+      )
     }
   end
 
